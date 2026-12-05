@@ -5,8 +5,10 @@
 
 import { setupCanvasResolution } from '../utils/canvas.js';
 import { getState, saveState } from '../state.js';
-import { setupModuleStage } from '../utils/module-stage.js';
+import { setupLessonPlayer } from '../utils/lesson-player.js';
+import { TRIG_LESSON } from '../data/lessons/mod-trig.js';
 
+let lessonPlayer = null;
 let currentTrigAngle = 45;
 
 const radLabels = {
@@ -141,6 +143,8 @@ export function setTrigAngle(deg) {
   const state = getState();
   state.params.trigAngle = currentTrigAngle;
   saveState();
+
+  lessonPlayer?.notifySimulatorChange?.();
 }
 
 export function renderTrigCircle() {
@@ -379,14 +383,14 @@ export function initTrigonometria() {
 
   renderTrigCircle();
 
-  setupModuleStage({
-    modId: 'mod-trig',
+  lessonPlayer = setupLessonPlayer({
+    lesson: TRIG_LESSON,
     challenges: TRIG_CHALLENGES,
     evaluateChallenge: evaluateTrigChallenge,
     getLabContext: () => ({ angleDeg: currentTrigAngle }),
-    onApplySolution: (idx) => {
-      if (idx === 0) {
-        setTrigAngle(150);
+    applyPreset: (vals) => {
+      if (vals && vals.angleDeg !== undefined) {
+        setTrigAngle(vals.angleDeg);
       }
     },
     onShowWorkbench: renderTrigCircle

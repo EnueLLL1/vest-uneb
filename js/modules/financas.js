@@ -5,7 +5,10 @@
 
 import { setupCanvasResolution } from '../utils/canvas.js';
 import { getState, saveState } from '../state.js';
-import { setupModuleStage } from '../utils/module-stage.js';
+import { setupLessonPlayer } from '../utils/lesson-player.js';
+import { FINANCAS_LESSON } from '../data/lessons/mod-financas.js';
+
+let lessonPlayer = null;
 
 const FIN_CONCEPTS = {
   regimes: {
@@ -58,17 +61,17 @@ export const FINANCAS_CHALLENGES = [
     prompt: 'Uma TV custa R$ 2.000,00 no cartão em 30 dias ("sem acréscimo") ou tem 10% de desconto à vista (R$ 1.800,00). Qual a taxa mensal aproximada embutida para quem escolhe pagar em 30 dias?',
     options: [
       '10,00%',
-      '11,11%',
+      '9,00%',
       '12,50%',
-      '9,00%'
+      '11,11%'
     ],
-    correctIndex: 1,
+    correctIndex: 3,
     hints: [
       'O valor realmente financiado ao cliente é o preço à vista (R$ 1.800), e não R$ 2.000.',
       'Os juros pagos são R$ 200 sobre R$ 1.800: divida 200 / 1800 = 1/9 ≈ 0,1111.'
     ],
     successMessage: 'Acertou! A taxa real incide sobre o valor à vista: 200 / 1800 = 11,11% ao mês.',
-    teacherExplanation: 'Gabarito: B (11,11%). Questão clássica da UNEB de matemática financeira aplicada ao cotidiano.'
+    teacherExplanation: 'Gabarito: D (11,11%). Questão clássica da UNEB de matemática financeira aplicada ao cotidiano.'
   }
 ];
 
@@ -242,6 +245,8 @@ export function renderFinance() {
   state.params.finTaxa = i * 100;
   state.params.finTempo = t;
   saveState();
+
+  lessonPlayer?.notifySimulatorChange?.();
 }
 
 function selectFinConcept(key) {
@@ -262,6 +267,17 @@ function selectFinConcept(key) {
   if (titleEl) titleEl.textContent = data.title;
   if (formEl) formEl.textContent = data.formula;
   if (descEl) descEl.textContent = data.desc;
+}
+
+function setFinFocusControls(focusList) {
+  const controls = document.querySelectorAll('#mod-financas [data-sim-control]');
+  const hasFocus = Array.isArray(focusList) && focusList.length > 0 && focusList.length < 3;
+  controls.forEach((el) => {
+    const key = el.getAttribute('data-sim-control');
+    const isFocused = !hasFocus || focusList.includes(key);
+    el.classList.toggle('is-sim-focused', hasFocus && isFocused);
+    el.classList.toggle('is-sim-hidden', hasFocus && !isFocused);
+  });
 }
 
 export function initFinancas() {
@@ -297,8 +313,8 @@ export function initFinancas() {
 
   renderFinance();
 
-  setupModuleStage({
-    modId: 'mod-financas',
+  lessonPlayer = setupLessonPlayer({
+    lesson: FINANCAS_LESSON,
     challenges: FINANCAS_CHALLENGES,
     evaluateChallenge: evaluateFinancasChallenge,
     getLabContext: () => ({
@@ -306,14 +322,14 @@ export function initFinancas() {
       rate: parseFloat(document.getElementById('fin-taxa')?.value || '0'),
       time: parseInt(document.getElementById('fin-tempo')?.value || '0', 10)
     }),
-    onApplySolution: (idx) => {
-      if (idx === 0) {
-        if (elC) elC.value = '2000';
-        if (elI) elI.value = '10';
-        if (elT) elT.value = '2';
-        renderFinance();
-      }
+    applyPreset: (vals) => {
+      if (!vals) return;
+      if (elC && vals.capital !== undefined) elC.value = String(vals.capital);
+      if (elI && vals.rate !== undefined) elI.value = String(vals.rate);
+      if (elT && vals.time !== undefined) elT.value = String(vals.time);
+      renderFinance();
     },
+    onFocusControls: setFinFocusControls,
     onShowWorkbench: renderFinance
   });
 }

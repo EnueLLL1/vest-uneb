@@ -5,7 +5,10 @@
 
 import { setupCanvasResolution } from '../utils/canvas.js';
 import { getState, saveState } from '../state.js';
-import { setupModuleStage } from '../utils/module-stage.js';
+import { setupLessonPlayer } from '../utils/lesson-player.js';
+import { ALGEBRA_LESSON } from '../data/lessons/mod-algebra.js';
+
+let lessonPlayer = null;
 
 export function calcBhaskara(a, b, c) {
   if (a === 0) {
@@ -342,6 +345,8 @@ export function renderQuadratic() {
   state.params.quadB = b;
   state.params.quadC = c;
   saveState();
+
+  lessonPlayer?.notifySimulatorChange?.();
 }
 
 export function resetQuadFunction() {
@@ -391,6 +396,29 @@ function applyQuadPreset(preset) {
   renderQuadratic();
 }
 
+function setQuadFocusControls(focusList) {
+  const controls = document.querySelectorAll('#mod-algebra [data-quad-control]');
+  const hasFocus = Array.isArray(focusList) && focusList.length > 0 && focusList.length < 3;
+  controls.forEach((el) => {
+    const key = el.getAttribute('data-quad-control');
+    const isFocused = !hasFocus || focusList.includes(key);
+    el.classList.toggle('is-sim-focused', hasFocus && isFocused);
+    el.classList.toggle('is-sim-hidden', hasFocus && !isFocused);
+    el.classList.remove('is-sim-dimmed');
+  });
+}
+
+function applyQuadValues(vals) {
+  if (!vals) return;
+  const elA = document.getElementById('slider-quad-a');
+  const elB = document.getElementById('slider-quad-b');
+  const elC = document.getElementById('slider-quad-c');
+  if (elA && vals.a !== undefined) elA.value = String(vals.a);
+  if (elB && vals.b !== undefined) elB.value = String(vals.b);
+  if (elC && vals.c !== undefined) elC.value = String(vals.c);
+  renderQuadratic();
+}
+
 export function initParabola() {
   const elA = document.getElementById('slider-quad-a');
   const elB = document.getElementById('slider-quad-b');
@@ -413,8 +441,8 @@ export function initParabola() {
 
   renderQuadratic();
 
-  setupModuleStage({
-    modId: 'mod-algebra',
+  lessonPlayer = setupLessonPlayer({
+    lesson: ALGEBRA_LESSON,
     challenges: PARABOLA_CHALLENGES,
     evaluateChallenge: evaluateParabolaChallenge,
     getLabContext: () => ({
@@ -422,17 +450,9 @@ export function initParabola() {
       b: parseFloat(document.getElementById('slider-quad-b')?.value || '-2'),
       c: parseFloat(document.getElementById('slider-quad-c')?.value || '-3')
     }),
-    onApplySolution: (idx) => {
-      if (idx === 0) {
-        const elA = document.getElementById('slider-quad-a');
-        const elB = document.getElementById('slider-quad-b');
-        const elC = document.getElementById('slider-quad-c');
-        if (elA) elA.value = '1';
-        if (elB) elB.value = '-4';
-        if (elC) elC.value = '3';
-        renderQuadratic();
-      }
-    },
+    getCalcSnapshot: (ctx) => calcBhaskara(ctx.a, ctx.b, ctx.c),
+    applyPreset: applyQuadValues,
+    onFocusControls: setQuadFocusControls,
     onShowWorkbench: renderQuadratic
   });
 }

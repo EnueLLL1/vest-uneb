@@ -5,7 +5,10 @@
 
 import { setupCanvasResolution } from '../utils/canvas.js';
 import { getState, saveState } from '../state.js';
-import { setupModuleStage } from '../utils/module-stage.js';
+import { setupLessonPlayer } from '../utils/lesson-player.js';
+import { STATS_LESSON } from '../data/lessons/mod-estatistica.js';
+
+let lessonPlayer = null;
 
 export const STAT_PRESETS = {
   quick: '15, 22, 22, 28, 35, 40, 42, 50, 50, 50, 62',
@@ -156,6 +159,8 @@ export function calcSturges() {
   state.params.sturgesN = n;
   state.params.sturgesAA = aa;
   saveState();
+
+  lessonPlayer?.notifySimulatorChange?.();
 }
 
 function buildFrequencyClasses(values) {
@@ -353,6 +358,8 @@ export function calculateStatistics() {
   const state = getState();
   state.params.statData = raw;
   saveState();
+
+  lessonPlayer?.notifySimulatorChange?.();
 }
 
 export function loadStatPreset(key) {
@@ -381,6 +388,22 @@ function selectStatChartConcept(key) {
   if (descEl) descEl.textContent = info.when;
 }
 
+function setStatsFocusPanels(focusList) {
+  const panels = document.querySelectorAll('#mod-estatistica [data-sim-panel]');
+  const grid = document.querySelector('#mod-estatistica [data-workbench] > .grid');
+  const hasFocus = Array.isArray(focusList) && focusList.length > 0 && focusList.length < 2;
+  panels.forEach((el) => {
+    const key = el.getAttribute('data-sim-panel');
+    const isShown = !hasFocus || focusList.includes(key);
+    el.classList.toggle('is-sim-hidden', !isShown);
+    // Ensure Sturges card inside left panel is visible when focused!
+    if (key === 'sturges' && isShown && hasFocus) {
+      el.querySelectorAll('[data-sturges-card]').forEach((c) => c.classList.remove('hidden'));
+    }
+  });
+  if (grid) grid.classList.toggle('is-single-panel', hasFocus);
+}
+
 export function initStats() {
   const elN = document.getElementById('sturges-n');
   const elAA = document.getElementById('sturges-aa');
@@ -407,19 +430,30 @@ export function initStats() {
   calcSturges();
   calculateStatistics();
 
-  setupModuleStage({
-    modId: 'mod-estatistica',
+  lessonPlayer = setupLessonPlayer({
+    lesson: STATS_LESSON,
     challenges: STATS_CHALLENGES,
     evaluateChallenge: evaluateStatsChallenge,
     getLabContext: () => ({
-      values: parseStatValues(document.getElementById('stat-input-data')?.value || '')
+      values: parseStatValues(document.getElementById('stat-input-data')?.value || ''),
+      sturgesN: parseInt(document.getElementById('sturges-n')?.value || '100', 10),
+      sturgesAA: parseFloat(document.getElementById('sturges-aa')?.value || '48')
     }),
-    onApplySolution: (idx) => {
-      if (idx === 0) {
-        if (inputEl) inputEl.value = '4, 6, 7, 7, 7, 8, 8, 9';
+    getCalcSnapshot: (ctx) => computeStatsFromData(ctx.values),
+    applyPreset: (vals) => {
+      if (!vals) return;
+      if (vals.sturgesN !== undefined && elN) elN.value = String(vals.sturgesN);
+      if (vals.sturgesAA !== undefined && elAA) elAA.value = String(vals.sturgesAA);
+      if (vals.sturgesN !== undefined || vals.sturgesAA !== undefined) calcSturges();
+      if (vals.statData !== undefined && inputEl) {
+        inputEl.value = vals.statData;
         calculateStatistics();
       }
     },
-    onShowWorkbench: calculateStatistics
+    onFocusControls: setStatsFocusPanels,
+    onShowWorkbench: () => {
+      calcSturges();
+      calculateStatistics();
+    }
   });
 }

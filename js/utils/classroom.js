@@ -13,6 +13,24 @@ import {
 export const SUPABASE_URL = 'https://dfjyaveuxgogyyduhxcc.supabase.co';
 export const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_mV22YRyjwbOo6Mt6HGxjdg_crncxEb_';
 export const TEACHER_ROSTER_STORAGE_KEY = 'uneb_teacher_roster_v1';
+export const CLASS_PACE_STORAGE_KEY = 'uneb_class_pace_v1';
+export const PACE_CONTROL_STUDENT_KEY = '__pace_control__';
+export const PACE_CONTROL_STUDENT_NAME = '__PACE_CONTROL__';
+
+export function isPaceControlRecord(rec) {
+  if (!rec || typeof rec !== 'object') return false;
+  const key = String(rec.student_key || '').trim().toLowerCase();
+  const name = String(rec.student_name || '').trim().toUpperCase();
+  return key === PACE_CONTROL_STUDENT_KEY || name === PACE_CONTROL_STUDENT_NAME;
+}
+
+export function normalizePaceState(raw) {
+  const mode = raw?.mode === 'guided' ? 'guided' : 'free';
+  const modId = typeof raw?.modId === 'string' && Object.hasOwn(AXIS_META, raw.modId) ? raw.modId : null;
+  const maxStepIndex = Number.isInteger(raw?.maxStepIndex) && raw.maxStepIndex >= 0 ? raw.maxStepIndex : 0;
+  const updatedAt = typeof raw?.updatedAt === 'string' && raw.updatedAt ? raw.updatedAt : null;
+  return { mode, modId, maxStepIndex, updatedAt };
+}
 
 export const AXIS_META = {
   'mod-logica': { modId: 'mod-logica', axisNumber: 1, shortTitle: 'Lógica', title: 'Eixo 1: Lógica Matemática', view: 'day1' },
@@ -150,10 +168,12 @@ export function decodeStudentReportCode(codeStr) {
     if (!parsed || typeof parsed !== 'object' || parsed.v !== 1) return null;
     const studentName = normalizeStudentName(parsed.n);
     if (!studentName) return null;
+    const studentKey = normalizeStudentKey(studentName);
+    if (isPaceControlRecord({ student_key: studentKey, student_name: studentName })) return null;
     const classCode = normalizeClassCode(parsed.c);
     return {
       class_code: classCode,
-      student_key: normalizeStudentKey(studentName),
+      student_key: studentKey,
       student_name: studentName,
       score: Number.isInteger(parsed.s) && parsed.s >= 0 ? parsed.s : 0,
       completed_modules: parsed.cm && typeof parsed.cm === 'object' ? parsed.cm : {},
@@ -277,7 +297,7 @@ export function computeStudentDiagnostic(record) {
  * @returns {object}
  */
 export function computeClassDiagnostics(records = []) {
-  const cleanRecords = Array.isArray(records) ? records : [];
+  const cleanRecords = Array.isArray(records) ? records.filter((r) => r && !isPaceControlRecord(r)) : [];
   const students = cleanRecords.map(computeStudentDiagnostic);
 
   const axisSummary = {};
@@ -460,7 +480,8 @@ export async function fetchClassFromCloud(classCode) {
       return { ok: false, status: res.status, reason: errText || 'http_error', records: [] };
     }
     const data = await res.json();
-    return { ok: true, records: Array.isArray(data) ? data : [] };
+    const list = Array.isArray(data) ? data.filter((r) => !isPaceControlRecord(r)) : [];
+    return { ok: true, records: list };
   } catch (err) {
     return { ok: false, reason: err?.message || 'network_error', records: [] };
   }
@@ -486,13 +507,176 @@ export function saveLocalTeacherRoster(records) {
 }
 
 export function upsertLocalTeacherRecord(record) {
-  if (!record || !record.student_key || !record.class_code) return loadLocalTeacherRoster();
+  if (!record || !record.student_key || !record.class_code || isPaceControlRecord(record)) {
+    return loadLocalTeacherRoster();
+  }
   const list = loadLocalTeacherRoster();
   const idx = list.findIndex((r) => r.class_code === record.class_code && r.student_key === record.student_key);
   if (idx >= 0) list[idx] = record;
   else list.unshift(record);
   saveLocalTeacherRoster(list);
   return list;
+}
+
+export function loadLocalClassPace(classCode = DEFAULT_CLASS_CODE) {
+  const cleanClass = normalizeClassCode(classCode);
+  try {
+    const raw = localStorage.getItem(CLASS_PACE_STORAGE_KEY);
+    if (!raw) return null;
+    const map = JSON.parse(raw);
+    if (!map || typeof map !== 'object' || !map[cleanClass]) return null;
+    return normalizePaceState(map[cleanClass]);
+  } catch {
+    return null;
+  }
+}
+
+export function saveLocalClassPace(classCode = DEFAULT_CLASS_CODE, pace = {}) {
+  const cleanClass = normalizeClassCode(classCode);
+  const normalized = normalizePaceState({
+    ...pace,
+    updatedAt: pace?.updatedAt || new Date().toISOString()
+  });
+  try {
+    const raw = localStorage.getItem(CLASS_PACE_STORAGE_KEY);
+    const map = raw ? JSON.parse(raw) : {};
+    const safeMap = map && typeof map === 'object' && !Array.isArray(map) ? map : {};
+    safeMap[cleanClass] = normalized;
+    localStorage.setItem(CLASS_PACE_STORAGE_KEY, JSON.stringify(safeMap));
+  } catch (err) {
+    console.warn('Erro ao salvar ritmo local da turma:', err);
+  }
+  if (typeof BroadcastChannel === 'function') {
+    try {
+      const ch = new BroadcastChannel('uneb_class_pace');
+      ch.postMessage({ classCode: cleanClass, pace: normalized });
+      ch.close();
+    } catch {
+      // ignore BroadcastChannel restrictions
+    }
+  }
+  return normalized;
+}
+
+export function subscribeLocalClassPace(onPaceUpdate) {
+  const cleanups = [];
+  if (typeof BroadcastChannel === 'function') {
+    try {
+      const ch = new BroadcastChannel('uneb_class_pace');
+      const handler = (ev) => {
+        if (ev?.data?.classCode && ev?.data?.pace) {
+          onPaceUpdate(normalizeClassCode(ev.data.classCode), normalizePaceState(ev.data.pace));
+        }
+      };
+      ch.addEventListener('message', handler);
+      cleanups.push(() => {
+        ch.removeEventListener('message', handler);
+        ch.close();
+      });
+    } catch {
+      // ignore
+    }
+  }
+  if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+    const storageHandler = (ev) => {
+      if (ev.key !== CLASS_PACE_STORAGE_KEY || !ev.newValue) return;
+      try {
+        const map = JSON.parse(ev.newValue);
+        if (map && typeof map === 'object') {
+          Object.entries(map).forEach(([cls, rawPace]) => {
+            onPaceUpdate(normalizeClassCode(cls), normalizePaceState(rawPace));
+          });
+        }
+      } catch {
+        // ignore
+      }
+    };
+    window.addEventListener('storage', storageHandler);
+    cleanups.push(() => window.removeEventListener('storage', storageHandler));
+  }
+  return () => cleanups.forEach((fn) => fn());
+}
+
+/**
+ * Publica o controle de ritmo docente da turma (Modo Livre ou Trava de Etapa)
+ * usando o registro reservado `__pace_control__` na tabela `student_diagnostics`.
+ * shortcut: usa student_diagnostics para evitar migração SQL agora; trocar por tabela class_pace quando houver backend dedicado.
+ */
+export async function publishClassPace(classCode, pace) {
+  const cleanClass = normalizeClassCode(classCode);
+  const normalized = saveLocalClassPace(cleanClass, pace);
+
+  if (typeof fetch !== 'function') {
+    return { ok: false, reason: 'fetch_unavailable', pace: normalized };
+  }
+
+  const payload = {
+    class_code: cleanClass,
+    student_key: PACE_CONTROL_STUDENT_KEY,
+    student_name: PACE_CONTROL_STUDENT_NAME,
+    score: 0,
+    completed_modules: { __pace: normalized },
+    module_practice: {},
+    module_attempts: {},
+    quiz_answers: {},
+    quiz_submitted: {},
+    updated_at: normalized.updatedAt
+  };
+
+  try {
+    const url = `${SUPABASE_URL}/rest/v1/student_diagnostics?on_conflict=class_code,student_key`;
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: getHeaders({ Prefer: 'resolution=merge-duplicates,return=minimal' }),
+      body: JSON.stringify(payload)
+    });
+    if (!res.ok) {
+      const errText = await res.text().catch(() => '');
+      return { ok: false, status: res.status, reason: errText || 'http_error', pace: normalized };
+    }
+    return { ok: true, pace: normalized };
+  } catch (err) {
+    return { ok: false, reason: err?.message || 'network_error', pace: normalized };
+  }
+}
+
+/**
+ * Busca o estado atual de ritmo docente da turma na nuvem, com fallback local/offline seguro.
+ */
+export async function fetchClassPace(classCode) {
+  const cleanClass = normalizeClassCode(classCode);
+  const localPace = loadLocalClassPace(cleanClass);
+  const freeFallback = normalizePaceState({ mode: 'free', modId: null, maxStepIndex: 0 });
+
+  if (typeof fetch !== 'function') {
+    return { ok: false, source: 'offline', pace: localPace || freeFallback };
+  }
+
+  try {
+    const url = `${SUPABASE_URL}/rest/v1/student_diagnostics?class_code=eq.${encodeURIComponent(cleanClass)}&student_key=eq.${encodeURIComponent(PACE_CONTROL_STUDENT_KEY)}&limit=1`;
+    const res = await fetch(url, {
+      method: 'GET',
+      headers: getHeaders()
+    });
+    if (!res.ok) {
+      return { ok: false, status: res.status, source: 'offline', pace: localPace || freeFallback };
+    }
+    const rows = await res.json();
+    const row = Array.isArray(rows) ? rows[0] : null;
+    const rawPace = row?.completed_modules?.__pace;
+    if (!rawPace) {
+      // If cloud has no lock row yet, respect local mirror if recent, else free
+      return { ok: true, source: 'cloud', pace: localPace || freeFallback };
+    }
+    const normalized = normalizePaceState({
+      ...rawPace,
+      updatedAt: rawPace.updatedAt || row.updated_at || null
+    });
+    saveLocalClassPace(cleanClass, normalized);
+    return { ok: true, source: 'cloud', pace: normalized };
+  } catch {
+    return { ok: false, source: 'offline', pace: localPace || freeFallback };
+  }
 }
 
 /**
@@ -503,7 +687,7 @@ export function mergeClassRecords(cloudRecords = [], localRecords = [], classCod
   const byKey = new Map();
 
   for (const rec of [...localRecords, ...cloudRecords]) {
-    if (!rec) continue;
+    if (!rec || isPaceControlRecord(rec)) continue;
     const recClass = normalizeClassCode(rec.class_code);
     if (recClass !== targetClass) continue;
     const key = rec.student_key || normalizeStudentKey(rec.student_name);

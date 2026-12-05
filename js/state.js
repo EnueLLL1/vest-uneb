@@ -57,6 +57,13 @@ const defaultState = {
   },
   modulePractice: createEmptyModulePractice(),
   moduleAttempts: createEmptyModuleAttempts(),
+  classPace: {
+    mode: 'free',
+    modId: null,
+    maxStepIndex: 0,
+    updatedAt: null,
+    offlineFallback: false
+  },
   currentView: 'day1',
   params: {
     sliderN: 7,
@@ -146,6 +153,7 @@ export function loadState() {
   appState.completedModules = { ...defaultState.completedModules };
   appState.modulePractice = createEmptyModulePractice();
   appState.moduleAttempts = createEmptyModuleAttempts();
+  appState.classPace = { ...defaultState.classPace };
   appState.quizAnswersByEdition = Object.fromEntries(Object.keys(BANCO_PROVAS).map(k => [k, {}]));
   appState.quizSubmittedByEdition = Object.fromEntries(Object.keys(BANCO_PROVAS).map(k => [k, false]));
   appState.params = { ...defaultState.params };
