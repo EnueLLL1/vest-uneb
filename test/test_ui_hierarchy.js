@@ -626,7 +626,7 @@ if (!selectedTier || selectedTier === 'tier1') {
 
   runTest('tier1', 'F14', 'T1-F14-05', 'Suite 5 (node test/test_classroom_diagnostics.js) executa com 100% de sucesso', () => {
     const out = execSync('node test/test_classroom_diagnostics.js', { cwd: ROOT_DIR, encoding: 'utf-8' });
-    assert.ok(out.includes('All 6 classroom diagnostics tests passed'));
+    assert.match(out, /All \d+ classroom diagnostics tests passed/);
   });
 
   // =========================================================================

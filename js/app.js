@@ -18,7 +18,10 @@ import { validateTeacherCode, normalizeStudentName, normalizeClassCode } from '.
 import {
   buildStudentDiagnosticPayload,
   encodeStudentReportCode,
-  syncStudentToCloud
+  syncStudentToCloud,
+  fetchClassPace,
+  loadLocalClassPace,
+  subscribeLocalClassPace
 } from './utils/classroom.js';
 import { showToast } from './utils/toast.js';
 import { confirmAction } from './utils/confirm.js';
@@ -40,6 +43,52 @@ import { initTurma, renderTurmaDashboard, refreshTurmaData } from './modules/tur
 
 let resizeTimer = null;
 let cloudSyncTimer = null;
+let pacePollTimer = null;
+
+async function syncClassPaceOnce() {
+  const st = getState();
+  if (!st.sessionRole) return;
+  const classCode = st.classCode || 'UNEB-A';
+  const res = await fetchClassPace(classCode);
+  const current = getState().classPace || {};
+  const next = res.pace;
+  const changed =
+    current.mode !== next.mode ||
+    current.modId !== next.modId ||
+    current.maxStepIndex !== next.maxStepIndex ||
+    Boolean(current.offlineFallback) !== !res.ok;
+  if (changed) {
+    setState({
+      classPace: {
+        ...next,
+        offlineFallback: !res.ok
+      }
+    }, 'class-pace');
+  }
+}
+
+function startClassPaceSync() {
+  const st = getState();
+  const local = loadLocalClassPace(st.classCode || 'UNEB-A');
+  if (local) {
+    setState({ classPace: { ...local, offlineFallback: false } }, 'class-pace');
+  }
+  subscribeLocalClassPace((cls, pace) => {
+    const latest = getState();
+    if (normalizeClassCode(latest.classCode) === cls) {
+      setState({ classPace: { ...pace, offlineFallback: false } }, 'class-pace');
+    }
+  });
+  syncClassPaceOnce();
+  if (!pacePollTimer) {
+    pacePollTimer = setInterval(() => {
+      const latest = getState();
+      if (latest.sessionRole && (latest.currentView === 'day1' || latest.currentView === 'day2')) {
+        syncClassPaceOnce();
+      }
+    }, 6000);
+  }
+}
 
 function debounceResize() {
   clearTimeout(resizeTimer);
@@ -232,7 +281,18 @@ function applyAulasQuickFilter(rawQuery, sourceInput = null) {
 
 export function filterDayModulesByAxis(activeModId = 'all') {
   const showAll = !activeModId || activeModId === 'all';
+  const activeEl = !showAll ? document.getElementById(activeModId) : null;
+  const isLessonPlayerActive = Boolean(activeEl && activeEl.classList.contains('lesson-stage-section'));
   updateAxisChipStyles(showAll ? 'all' : activeModId);
+
+  document.querySelectorAll('[data-day-intro]').forEach((el) => {
+    el.classList.toggle('hidden', isLessonPlayerActive);
+  });
+  ['view-day1', 'view-day2'].forEach((vid) => {
+    const viewEl = document.getElementById(vid);
+    if (viewEl) viewEl.classList.toggle('is-axis-focused', isLessonPlayerActive);
+  });
+  document.body.classList.toggle('lesson-focus-active', isLessonPlayerActive);
 
   ALL_MODULE_IDS.forEach((id) => {
     const modEl = document.getElementById(id);
@@ -268,7 +328,11 @@ export function navigateToModule(modId) {
   requestAnimationFrame(() => {
     const el = document.getElementById(actualModId);
     if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (el.classList.contains('lesson-stage-section')) {
+        window.scrollTo({ top: 0, behavior: 'auto' });
+      } else {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
     }
   });
 }
@@ -325,6 +389,9 @@ export function switchView(viewName, save = true) {
 
   const safeView = (targetView === 'turma' && !isTeacherModeActive(state)) ? 'home' : targetView;
   state.currentView = safeView;
+  if (safeView !== 'day1' && safeView !== 'day2') {
+    document.body.classList.remove('lesson-focus-active');
+  }
 
   ['home', 'day1', 'day2', 'quiz', 'turma'].forEach(id => {
     const viewEl = document.getElementById(`view-${id}`);
@@ -905,8 +972,21 @@ function setupGlobalListeners() {
   });
 
   document.addEventListener('click', (e) => {
-    if (e.target instanceof Element && e.target.closest('[data-stage-tab], [data-advance-stage]')) {
+    if (e.target instanceof Element && e.target.closest('[data-stage-tab], [data-advance-stage], [data-lesson-step], [data-lesson-continue]')) {
       queueMicrotask(pauseHiddenVideos);
+    }
+  });
+
+  window.addEventListener('uneb:show-all-axes', () => {
+    filterDayModulesByAxis('all');
+  });
+
+  window.addEventListener('uneb:navigate-axis', (ev) => {
+    const targetMod = ev?.detail?.modId;
+    if (!targetMod || targetMod === 'all') {
+      filterDayModulesByAxis('all');
+    } else {
+      navigateToModule(targetMod);
     }
   });
 
@@ -963,6 +1043,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const state = getState();
   applySessionUI();
+  startClassPaceSync();
   const initialView = state.currentView || (state.sessionRole === 'student' ? 'home' : 'day1');
   switchView(initialView, false);
 });

@@ -23,6 +23,15 @@ import {
 import { BANCO_PROVAS } from '../js/data/banco_questoes.js';
 import {
   AXIS_META,
+  PACE_CONTROL_STUDENT_KEY,
+  PACE_CONTROL_STUDENT_NAME,
+  isPaceControlRecord,
+  normalizePaceState,
+  loadLocalClassPace,
+  saveLocalClassPace,
+  mergeClassRecords,
+  upsertLocalTeacherRecord,
+  loadLocalTeacherRoster,
   mapAxisToModuleId,
   buildStudentDiagnosticPayload,
   encodeStudentReportCode,
@@ -166,6 +175,67 @@ test('computeStudentDiagnostic and computeClassDiagnostics detect weakest axes a
   assert.equal(classSummary.axesRank[0].modId, 'mod-trig');
   assert.equal(classSummary.topMissedQuestions[0].questionId, qTrig.id);
   assert.equal(classSummary.topMissedQuestions[0].errorCount, 2);
+});
+
+test('__pace_control__ record is filtered from student counts, axes, merges, local roster, and UNEB1 import', () => {
+  localStorage.clear();
+  const paceRow = {
+    class_code: 'UNEB-A',
+    student_key: PACE_CONTROL_STUDENT_KEY,
+    student_name: PACE_CONTROL_STUDENT_NAME,
+    score: 0,
+    completed_modules: { __pace: { mode: 'guided', modId: 'mod-algebra', maxStepIndex: 2 } },
+    module_practice: {},
+    module_attempts: {},
+    quiz_answers: {},
+    quiz_submitted: {},
+    updated_at: '2026-12-04T17:00:00Z'
+  };
+  const realStudent = {
+    class_code: 'UNEB-A',
+    student_key: 'joao silva',
+    student_name: 'João Silva',
+    score: 50,
+    completed_modules: { 'mod-algebra': true },
+    module_practice: { 'mod-algebra': [0, 1, 2] },
+    module_attempts: { 'mod-algebra': [0, 0, 0] },
+    quiz_answers: {},
+    quiz_submitted: {},
+    updated_at: '2026-12-04T17:01:00Z'
+  };
+
+  assert.equal(isPaceControlRecord(paceRow), true);
+  assert.equal(isPaceControlRecord(realStudent), false);
+
+  const summary = computeClassDiagnostics([paceRow, realStudent]);
+  assert.equal(summary.studentCount, 1);
+  assert.equal(summary.students[0].studentName, 'João Silva');
+
+  const merged = mergeClassRecords([paceRow, realStudent], [paceRow], 'UNEB-A');
+  assert.equal(merged.length, 1);
+  assert.equal(merged[0].student_key, 'joao silva');
+
+  upsertLocalTeacherRecord(paceRow);
+  assert.equal(loadLocalTeacherRoster().length, 0);
+
+  const forgedCode = encodeStudentReportCode(paceRow);
+  assert.equal(decodeStudentReportCode(forgedCode), null);
+});
+
+test('normalizePaceState and local class pace storage round-trip safely', () => {
+  localStorage.clear();
+  const bad = normalizePaceState({ mode: 'invalid', modId: 'mod-nope', maxStepIndex: -4 });
+  assert.deepEqual(bad, { mode: 'free', modId: null, maxStepIndex: 0, updatedAt: null });
+
+  const saved = saveLocalClassPace('UNEB-B', { mode: 'guided', modId: 'mod-algebra', maxStepIndex: 3 });
+  assert.equal(saved.mode, 'guided');
+  assert.equal(saved.modId, 'mod-algebra');
+  assert.equal(saved.maxStepIndex, 3);
+
+  const loaded = loadLocalClassPace('uneb-b');
+  assert.equal(loaded.mode, 'guided');
+  assert.equal(loaded.modId, 'mod-algebra');
+  assert.equal(loaded.maxStepIndex, 3);
 });
 
 if (!process.exitCode) {
