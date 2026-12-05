@@ -21,5 +21,10 @@ test/screenshots/
 
 # IDE & Gemini
 .gemini/
+.agents/
 .idea/
 .vscode/
+skills-lock.json
+
+# Temporary verification scripts
+verify_*.mjs

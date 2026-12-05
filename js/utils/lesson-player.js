@@ -790,6 +790,9 @@ export function setupLessonPlayer({
         workbench.querySelectorAll('[data-lab-extra]').forEach((el) => {
           el.classList.add('hidden');
         });
+        if (typeof onFocusControls === 'function') {
+          onFocusControls(scene.focusControls || null);
+        }
         wrap.appendChild(workbench);
         if (typeof onShowWorkbench === 'function') {
           requestAnimationFrame(() => onShowWorkbench());
@@ -1110,7 +1113,7 @@ export function setupLessonPlayer({
       } else if (canAdvance) {
         setBtnContent(cta, 'Continuar', { iconRight: 'arrow-right', iconSize: 16 });
       } else {
-        setBtnContent(cta, 'Complete no gráfico');
+        setBtnContent(cta, scene.ctaLockedLabel || 'Complete no simulador');
       }
       cta.disabled = !canAdvance || nextBlockedByTeacher;
       cta.addEventListener('click', () => goToScene(currentIndex + 1));

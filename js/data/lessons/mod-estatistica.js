@@ -79,14 +79,14 @@ export const STATS_LESSON = {
       kind: 'sim-mission',
       kicker: 'Descoberta 1',
       title: 'Calcule quantas classes Sturges indica para n = 50',
-      copy: 'Altere o tamanho da amostra (n) para 50 na calculadora de Sturges e observe como 1 + 3,3·log(50) arredonda para 7 classes.',
+      copy: 'Altere o tamanho da amostra (n) para 50 na calculadora de Sturges e descubra quantas classes a regra recomenda.',
       preset: { sturgesN: 100, sturgesAA: 48 },
       focusControls: ['sturges'],
       check: (ctx) => Number(ctx.sturgesN) === 50,
       hint: 'Digite 50 no campo "Amostra (n)" da Calculadora de Sturges.',
       getSuccessMessage: () => 'Com n = 50, 1 + 3,3·log(50) ≈ 6,61, arredondando para 7 classes contínuas no histograma.',
       getOutOfConditionMessage: (ctx) =>
-        `Amostra atual: n = ${ctx.sturgesN}. Digite n = 50 para ver o cálculo de 7 classes.`,
+        `Amostra atual: n = ${ctx.sturgesN}. Digite n = 50 para descobrir quantas classes a regra recomenda.`,
       solutionPreset: { sturgesN: 50, sturgesAA: 48 },
       ctaLabel: 'Ir para o desafio'
     },
