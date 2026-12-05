@@ -654,17 +654,13 @@ export function setupLessonPlayer({
     const state = getState();
     const isTeacher = isTeacherModeActive(state);
 
-    // 1. HOOK SCENE
-    if (scene.kind === 'hook') {
+    // 1. HOOK & CONCEPT SCENES
+    if (scene.kind === 'hook' || scene.kind === 'concept') {
       const grid = document.createElement('div');
       grid.className = 'lesson-split-stage';
 
       const textCol = document.createElement('div');
       textCol.className = 'lesson-text-col';
-
-      const kicker = document.createElement('span');
-      kicker.className = 'lesson-kicker';
-      kicker.textContent = scene.kicker;
 
       const h3 = document.createElement('h3');
       h3.className = 'lesson-title';
@@ -674,25 +670,40 @@ export function setupLessonPlayer({
       p.className = 'lesson-copy';
       p.textContent = scene.copy;
 
-      const chips = document.createElement('div');
-      chips.className = 'lesson-hook-highlights';
-      (scene.svgDiagram?.highlights || []).forEach((item) => {
-        const chip = document.createElement('div');
-        chip.className = 'lesson-hook-item';
-        const strong = document.createElement('strong');
-        strong.className = 'lesson-term';
-        strong.textContent = item.label;
-        const span = document.createElement('span');
-        span.textContent = item.detail;
-        chip.append(strong, span);
-        chips.appendChild(chip);
-      });
+      textCol.append(h3, p);
 
-      textCol.append(kicker, h3, p, chips);
+      if (scene.subcopy) {
+        const sub = document.createElement('p');
+        sub.className = 'lesson-copy-sm';
+        sub.textContent = scene.subcopy;
+        textCol.appendChild(sub);
+      }
+
+      const highlights = scene.highlights || scene.svgDiagram?.highlights || [];
+      if (highlights.length > 0) {
+        const chips = document.createElement('div');
+        chips.className = 'lesson-hook-highlights';
+        highlights.forEach((item) => {
+          const chip = document.createElement('div');
+          chip.className = 'lesson-hook-item';
+          const strong = document.createElement('strong');
+          strong.className = 'lesson-term';
+          strong.textContent = item.label;
+          const span = document.createElement('span');
+          span.textContent = item.detail;
+          chip.append(strong, span);
+          chips.appendChild(chip);
+        });
+        textCol.appendChild(chips);
+      }
 
       const visualCol = document.createElement('div');
       visualCol.className = 'lesson-visual-col';
-      visualCol.appendChild(createSvgParabolaHook());
+      if (typeof scene.renderVisual === 'function') {
+        visualCol.appendChild(scene.renderVisual());
+      } else {
+        visualCol.appendChild(createSvgParabolaHook());
+      }
 
       grid.append(textCol, visualCol);
       stageBody.appendChild(grid);
@@ -1105,7 +1116,8 @@ export function setupLessonPlayer({
       cta.addEventListener('click', () => goToScene(currentIndex + 1));
     } else if (scene.kind === 'summary') {
       const isDone = Boolean(state.completedModules?.[modId]);
-      setBtnContent(cta, isDone ? 'Eixo 3 concluído' : (scene.ctaLabel || 'Concluir eixo'), {
+      const axisNum = lesson.axisNumber || '';
+      setBtnContent(cta, isDone ? `Eixo ${axisNum} concluído` : (scene.ctaLabel || 'Concluir eixo'), {
         iconRight: 'check',
         iconSize: 16
       });
@@ -1113,9 +1125,9 @@ export function setupLessonPlayer({
       cta.addEventListener('click', () => {
         if (!getState().completedModules?.[modId]) {
           markModuleComplete(modId);
-          showToast('Eixo 3 concluído! +50 XP acumulados.');
+          showToast(`Eixo ${axisNum} concluído! +50 XP acumulados.`);
         } else {
-          showToast('Eixo 3 já está concluído ✓');
+          showToast(`Eixo ${axisNum} já está concluído ✓`);
         }
         renderFooter();
       });
@@ -1160,9 +1172,11 @@ export function setupLessonPlayer({
     tabs.setAttribute('role', 'tablist');
 
     const tabDefs = [
-      { id: 'formulas', label: 'Fórmulas' },
-      { id: 'transcript', label: 'Transcrição' }
+      { id: 'formulas', label: 'Fórmulas' }
     ];
+    if (Array.isArray(info.transcript) && info.transcript.length > 0) {
+      tabDefs.push({ id: 'transcript', label: 'Transcrição' });
+    }
     if (isTeacher && info.teacherNote) {
       tabDefs.push({ id: 'teacher', label: 'Nota Docente' });
     }

@@ -4,7 +4,10 @@
  */
 
 import { getState, saveState } from '../state.js';
-import { setupModuleStage } from '../utils/module-stage.js';
+import { setupLessonPlayer } from '../utils/lesson-player.js';
+import { COMBINATORIA_LESSON } from '../data/lessons/mod-numeros.js';
+
+let lessonPlayer = null;
 
 export function factorial(k) {
   if (k <= 1) return 1;
@@ -213,6 +216,8 @@ export function updateCombinatorics() {
   state.params.sliderN = n;
   state.params.sliderP = p;
   saveState();
+
+  lessonPlayer?.notifySimulatorChange?.();
 }
 
 export function setSeqType(type) {
@@ -274,6 +279,41 @@ export function calculateSequence() {
   state.params.seqN = n;
   state.params.seqType = currentSeqType;
   saveState();
+
+  lessonPlayer?.notifySimulatorChange?.();
+}
+
+function setCombFocusPanels(focusList) {
+  const panels = document.querySelectorAll('#mod-numeros [data-sim-panel]');
+  const grid = document.querySelector('#mod-numeros [data-workbench] > .grid');
+  const hasFocus = Array.isArray(focusList) && focusList.length > 0 && focusList.length < 2;
+  panels.forEach((el) => {
+    const key = el.getAttribute('data-sim-panel');
+    el.classList.toggle('is-sim-hidden', hasFocus && !focusList.includes(key));
+  });
+  if (grid) grid.classList.toggle('is-single-panel', hasFocus);
+}
+
+function applyCombPresetValues(vals) {
+  if (!vals) return;
+  const sN = document.getElementById('slider-n');
+  const sP = document.getElementById('slider-p');
+  if (vals.n !== undefined && sN) sN.value = String(vals.n);
+  if (vals.p !== undefined && sP) sP.value = String(vals.p);
+  if (typeof vals.isCombinationMode === 'boolean') isCombinationMode = vals.isCombinationMode;
+  if (vals.n !== undefined || vals.p !== undefined || vals.isCombinationMode !== undefined) {
+    updateCombinatorics();
+  }
+  const elA1 = document.getElementById('seq-a1');
+  const elRaz = document.getElementById('seq-raz');
+  const elN = document.getElementById('seq-n');
+  if (vals.seqA1 !== undefined && elA1) elA1.value = String(vals.seqA1);
+  if (vals.seqRaz !== undefined && elRaz) elRaz.value = String(vals.seqRaz);
+  if (vals.seqN !== undefined && elN) elN.value = String(vals.seqN);
+  if (vals.seqType) setSeqType(vals.seqType);
+  else if (vals.seqA1 !== undefined || vals.seqRaz !== undefined || vals.seqN !== undefined) {
+    calculateSequence();
+  }
 }
 
 export function initCombinatoria() {
@@ -312,24 +352,24 @@ export function initCombinatoria() {
   updateCombinatorics();
   calculateSequence();
 
-  setupModuleStage({
-    modId: 'mod-numeros',
+  lessonPlayer = setupLessonPlayer({
+    lesson: COMBINATORIA_LESSON,
     challenges: COMB_CHALLENGES,
     evaluateChallenge: evaluateCombChallenge,
     getLabContext: () => ({
       n: parseInt(document.getElementById('slider-n')?.value || '7', 10),
       p: parseInt(document.getElementById('slider-p')?.value || '3', 10),
-      isCombinationMode
+      isCombinationMode,
+      seqType: currentSeqType,
+      seqA1: parseFloat(document.getElementById('seq-a1')?.value || '0'),
+      seqRaz: parseFloat(document.getElementById('seq-raz')?.value || '0'),
+      seqN: parseInt(document.getElementById('seq-n')?.value || '1', 10)
     }),
-    onApplySolution: (idx) => {
-      if (idx === 0) {
-        const sN = document.getElementById('slider-n');
-        const sP = document.getElementById('slider-p');
-        if (sN) sN.value = '6';
-        if (sP) sP.value = '2';
-        isCombinationMode = true;
-        updateCombinatorics();
-      }
+    applyPreset: applyCombPresetValues,
+    onFocusControls: setCombFocusPanels,
+    onShowWorkbench: () => {
+      updateCombinatorics();
+      calculateSequence();
     }
   });
 }

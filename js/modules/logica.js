@@ -3,8 +3,10 @@
  * Explorador conceitual, Tabela-Verdade dinâmica em 4 linhas e Prática Híbrida.
  */
 
-import { setupModuleStage } from '../utils/module-stage.js';
+import { setupLessonPlayer } from '../utils/lesson-player.js';
+import { LOGIC_LESSON } from '../data/lessons/mod-logica.js';
 
+let lessonPlayer = null;
 let propP = true;
 let propQ = true;
 
@@ -51,34 +53,34 @@ export const LOGIC_CHALLENGES = [
     prompt: '(Estilo UNEB) Qual alternativa é logicamente EQUIVALENTE à frase: "Se o edital da UNEB sair, então começarei a revisão"?',
     options: [
       'Se o edital da UNEB não sair, então não começarei a revisão.',
-      'Se eu não começar a revisão, então o edital da UNEB não saiu.',
       'O edital da UNEB saiu e eu não comecei a revisão.',
+      'Se eu não começar a revisão, então o edital da UNEB não saiu.',
       'Começarei a revisão se e somente se o edital da UNEB sair.'
     ],
-    correctIndex: 1,
+    correctIndex: 2,
     hints: [
       'Equivalência mantém a tabela-verdade idêntica. Inverte e nega as duas partes (contrapositiva).',
       'Aplique ~Q → ~P: se NÃO começar a revisão (~Q), então o edital NÃO saiu (~P).'
     ],
     successMessage: 'Excelente! A contrapositiva (~Q → ~P) possui exatamente a mesma tabela-verdade de P → Q.',
-    teacherExplanation: 'Gabarito: Alternativa B (~Q → ~P). Cuidado com A (~P → ~Q, recíproca da inversa, NÃO é equivalente) e C (negação).'
+    teacherExplanation: 'Gabarito: Alternativa C (~Q → ~P). Cuidado com A (~P → ~Q, NÃO é equivalente) e B (negação P ∧ ~Q).'
   },
   {
     type: 'mc',
     prompt: '(Estilo UNEB) Assinale a NEGAÇÃO lógica correta da proposição composta: "A questão é de geometria E o gráfico é linear".',
     options: [
-      'A questão não é de geometria e o gráfico não é linear.',
       'A questão não é de geometria OU o gráfico não é linear.',
+      'A questão não é de geometria e o gráfico não é linear.',
       'Se a questão é de geometria, então o gráfico não é linear.',
       'A questão é de geometria OU o gráfico é linear.'
     ],
-    correctIndex: 1,
+    correctIndex: 0,
     hints: [
       'Para negar uma conjunção (P ∧ Q), aplique a Lei de De Morgan.',
       'Negue a 1ª parte, troque "E" por "OU" e negue a 2ª parte: ~P ∨ ~Q.'
     ],
     successMessage: 'Perfeito! Pela Lei de De Morgan, ~(P ∧ Q) ≡ ~P ∨ ~Q.',
-    teacherExplanation: 'Gabarito: Alternativa B (~P ∨ ~Q). Erro mais comum dos alunos é responder A (esquecer de trocar E por OU).'
+    teacherExplanation: 'Gabarito: Alternativa A (~P ∨ ~Q). Erro mais comum dos alunos é marcar B (esquecer de trocar E por OU).'
   }
 ];
 
@@ -161,6 +163,7 @@ export function updateLogicUI() {
   }
 
   renderTruthTable();
+  lessonPlayer?.notifySimulatorChange?.();
 }
 
 export function toggleProp(which) {
@@ -205,17 +208,17 @@ export function initLogic() {
 
   updateLogicUI();
 
-  setupModuleStage({
-    modId: 'mod-logica',
+  lessonPlayer = setupLessonPlayer({
+    lesson: LOGIC_LESSON,
     challenges: LOGIC_CHALLENGES,
     evaluateChallenge: evaluateLogicChallenge,
     getLabContext: () => ({ propP, propQ }),
-    onApplySolution: (idx) => {
-      if (idx === 0) {
-        propP = true;
-        propQ = false;
-        updateLogicUI();
-      }
-    }
+    applyPreset: (vals) => {
+      if (!vals) return;
+      if (typeof vals.propP === 'boolean') propP = vals.propP;
+      if (typeof vals.propQ === 'boolean') propQ = vals.propQ;
+      updateLogicUI();
+    },
+    onShowWorkbench: updateLogicUI
   });
 }

@@ -1599,8 +1599,81 @@ dialog::backdrop {
   box-shadow: inset 0 0 0 2px var(--color-iris-bolt);
 }
 
-.lesson-workbench-embedded [data-quad-control].is-sim-hidden {
-  display: none;
+.lesson-workbench-embedded [data-quad-control].is-sim-hidden,
+.lesson-workbench-embedded [data-sim-panel].is-sim-hidden,
+.lesson-workbench-embedded [data-sim-control].is-sim-hidden {
+  display: none !important;
+}
+
+.lesson-workbench-embedded .is-single-panel {
+  grid-template-columns: 1fr !important;
+  max-width: 780px;
+  margin-inline: auto;
+}
+
+/* Editorial visual panels for Hook & Concept scenes (gemini-frontend-design) */
+.lesson-editorial-board {
+  width: 100%;
+  max-width: 560px;
+  background: #0f172a;
+  color: #f8fafc;
+  border-radius: 18px;
+  padding: 1.25rem 1.375rem;
+  box-shadow: var(--shadow-quizlet);
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.lesson-editorial-board-title {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #94a3b8;
+  margin: 0;
+}
+
+.lesson-editorial-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.625rem;
+}
+
+.lesson-editorial-cell {
+  padding: 0.75rem 0.875rem;
+  border-radius: 12px;
+  background: #1e293b;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.lesson-editorial-cell.is-alert {
+  background: rgba(239, 68, 68, 0.16);
+  box-shadow: inset 0 0 0 1.5px rgba(248, 113, 113, 0.7);
+}
+
+.lesson-editorial-cell.is-ok {
+  background: rgba(16, 185, 129, 0.14);
+  box-shadow: inset 0 0 0 1.5px rgba(52, 211, 153, 0.55);
+}
+
+.lesson-editorial-cell.is-accent {
+  background: rgba(66, 85, 255, 0.22);
+  box-shadow: inset 0 0 0 1.5px rgba(129, 140, 248, 0.65);
+}
+
+.lesson-editorial-val {
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: #ffffff;
+  line-height: 1.25;
+}
+
+.lesson-editorial-sub {
+  font-size: 0.8125rem;
+  color: #cbd5e1;
+  line-height: 1.35;
 }
 
 /* Prática 1 questão por tela */

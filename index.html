@@ -571,7 +571,7 @@
 
       <!-- EIXO 1: LÓGICA MATEMÁTICA -->
       <section id="mod-logica" class="bg-white rounded-xl border border-uneb-border shadow-sm overflow-hidden">
-        <div class="bg-slate-100/80 px-6 py-4 border-b border-uneb-border flex flex-wrap items-center justify-between gap-3">
+        <div data-legacy-header class="bg-slate-100/80 px-6 py-4 border-b border-uneb-border flex flex-wrap items-center justify-between gap-3">
           <div class="flex items-center gap-3 min-w-0">
             <span
               class="w-7 h-7 shrink-0 rounded-full bg-uneb-primary text-white font-bold text-xs flex items-center justify-center">1</span>
@@ -706,8 +706,8 @@
               </div>
             </div>
 
-            <!-- Tabela-Verdade Completa 4 linhas (visível no Laboratório para acompanhar ao vivo) -->
-            <div data-lab-extra class="lg:col-span-5 bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
+            <!-- Tabela-Verdade Completa 4 linhas (visível no Laboratório e na missão para acompanhar ao vivo) -->
+            <div class="lg:col-span-5 bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
               <div class="flex items-center justify-between">
                 <h5 class="text-xs font-bold uppercase tracking-wide text-slate-800">Tabela-Verdade Completa</h5>
                 <span class="text-[11px] font-mono text-indigo-700 font-semibold">Linha ativa em destaque</span>
@@ -747,7 +747,7 @@
 
       <!-- EIXO 2: NÚMEROS, SEQUÊNCIAS & ANÁLISE COMBINATÓRIA -->
       <section id="mod-numeros" class="bg-white rounded-xl border border-uneb-border shadow-sm overflow-hidden">
-        <div class="bg-slate-100/80 px-6 py-4 border-b border-uneb-border flex flex-wrap items-center justify-between gap-3">
+        <div data-legacy-header class="bg-slate-100/80 px-6 py-4 border-b border-uneb-border flex flex-wrap items-center justify-between gap-3">
           <div class="flex items-center gap-3 min-w-0">
             <span
               class="w-7 h-7 shrink-0 rounded-full bg-uneb-primary text-white font-bold text-xs flex items-center justify-center">2</span>
@@ -864,7 +864,7 @@
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
 
             <!-- Simulador: Arranjo vs Combinação -->
-            <div class="border border-slate-200 rounded-xl p-5 bg-slate-50/50 flex flex-col justify-between space-y-4">
+            <div data-sim-panel="comb" class="border border-slate-200 rounded-xl p-5 bg-slate-50/50 flex flex-col justify-between space-y-4">
               <div>
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                   <h4 class="font-semibold text-slate-900 text-sm">Simulador: Arranjo vs. Combinação</h4>
@@ -934,7 +934,7 @@
             </div>
 
             <!-- Calculadora de Progressões PA / PG -->
-            <div class="border border-slate-200 rounded-xl p-5 bg-slate-50/50 flex flex-col justify-between space-y-4">
+            <div data-sim-panel="seq" class="border border-slate-200 rounded-xl p-5 bg-slate-50/50 flex flex-col justify-between space-y-4">
               <div>
                 <div class="flex items-center justify-between mb-3">
                   <h4 class="font-semibold text-slate-900 text-sm">Laboratório de PA & PG</h4>
