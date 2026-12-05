@@ -1546,6 +1546,43 @@ dialog::backdrop {
   max-height: 270px;
 }
 
+#mod-logica .lesson-workbench-embedded .space-y-5 > :not([hidden]) ~ :not([hidden]) {
+  margin-top: 0.625rem;
+}
+
+#mod-logica .lesson-workbench-embedded h4,
+#mod-logica .lesson-workbench-embedded .space-y-5 > p {
+  display: none;
+}
+
+#mod-trig .lesson-workbench-embedded .max-w-sm {
+  max-width: 248px;
+}
+
+#mod-financas .lesson-workbench-embedded .h-56 {
+  height: 14rem;
+}
+
+#mod-estatistica .lesson-workbench-embedded .h-44,
+#mod-estatistica .lesson-workbench-embedded .sm\:h-48 {
+  height: 7.25rem;
+}
+
+#mod-estatistica .lesson-workbench-embedded .p-3 {
+  padding: 0.5rem 0.625rem;
+}
+
+.lesson-workbench-embedded [data-sim-control] {
+  padding: 0.375rem 0.5rem;
+  border-radius: 10px;
+  transition: opacity 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.lesson-workbench-embedded [data-sim-control].is-sim-focused {
+  background: var(--surface-tinted-highlight);
+  box-shadow: inset 0 0 0 2px var(--color-iris-bolt);
+}
+
 .lesson-workbench-embedded .h-72 {
   height: 15.5rem;
 }
