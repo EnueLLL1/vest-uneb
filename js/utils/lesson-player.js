@@ -304,6 +304,7 @@ export function setupLessonPlayer({
   let currentIndex = 0;
   let freeLabMode = false;
   let drawerTab = 'formulas';
+  let lastCtaUnlockKey = '';
   const missionState = scenes.map(() => ({
     solved: false,
     everSolved: false,
@@ -1088,6 +1089,7 @@ export function setupLessonPlayer({
     cta.type = 'button';
     cta.setAttribute('data-lesson-continue', 'true');
     cta.className = 'btn-pill btn-pill-primary lesson-cta-btn';
+    let unlockKey = '';
 
     if (scene.kind === 'practice') {
       const pState = practiceState[currentIndex];
@@ -1103,6 +1105,7 @@ export function setupLessonPlayer({
         setBtnContent(cta, scene.ctaLabel || 'Continuar', { iconRight: 'arrow-right', iconSize: 16 });
         cta.disabled = nextBlockedByTeacher;
         cta.addEventListener('click', () => goToScene(currentIndex + 1));
+        unlockKey = `practice:${currentIndex}`;
       }
     } else if (scene.kind === 'sim-mission') {
       const mState = missionState[currentIndex];
@@ -1110,6 +1113,7 @@ export function setupLessonPlayer({
       if (mState.solved) {
         setBtnContent(cta, scene.ctaLabel || 'Continuar', { iconRight: 'arrow-right', iconSize: 16 });
         cta.classList.add('is-celebrate');
+        unlockKey = `sim:${currentIndex}`;
       } else if (canAdvance) {
         setBtnContent(cta, 'Continuar', { iconRight: 'arrow-right', iconSize: 16 });
       } else {
@@ -1124,7 +1128,10 @@ export function setupLessonPlayer({
         iconRight: 'check',
         iconSize: 16
       });
-      if (isDone) cta.classList.add('is-celebrate');
+      if (isDone) {
+        cta.classList.add('is-celebrate');
+        unlockKey = `summary:${currentIndex}`;
+      }
       cta.addEventListener('click', () => {
         if (!getState().completedModules?.[modId]) {
           markModuleComplete(modId);
@@ -1139,6 +1146,11 @@ export function setupLessonPlayer({
       cta.disabled = nextBlockedByTeacher;
       cta.addEventListener('click', () => goToScene(currentIndex + 1));
     }
+
+    if (unlockKey && !isTeacher && unlockKey !== lastCtaUnlockKey) {
+      cta.classList.add('is-state-reveal');
+    }
+    lastCtaUnlockKey = unlockKey;
 
     rightGroup.appendChild(cta);
     footerBar.append(leftGroup, rightGroup);

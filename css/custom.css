@@ -42,6 +42,9 @@
   --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   --font-math: 'Merriweather', serif;
 
+  /* Curva física tátil contida */
+  --ease-tactile: cubic-bezier(0.22, 1, 0.36, 1);
+
   /* Cores Semânticas Exclusivas (Feedback de Respostas e Controles Docentes) */
   --color-semantic-success: #10b981;    /* Acertos e conclusões de módulos */
   --color-semantic-success-bg: #ecfdf5; /* Fundo suave de feedback positivo */
@@ -92,7 +95,6 @@ body.bg-slate-50 {
 .bg-uneb-primary h3,
 .bg-uneb-primary :where(h1, h2, h3, h4, h5, h6),
 .bg-uneb-primaryDark :where(h1, h2, h3, h4, h5, h6),
-#session-gate .gate-hero-title,
 #view-quiz .quiz-hero-banner :where(h1, h2, h3),
 #view-quiz .banner :where(h1, h2, h3) {
   color: #ffffff;
@@ -156,7 +158,7 @@ canvas {
   cursor: pointer;
   border: 1px solid transparent;
   min-height: var(--target-size);
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, transform 0.1s ease;
+  transition: background-color 0.18s var(--ease-tactile), border-color 0.18s var(--ease-tactile), color 0.18s var(--ease-tactile), box-shadow 0.18s var(--ease-tactile), transform 0.16s var(--ease-tactile);
   user-select: none;
   -webkit-tap-highlight-color: transparent;
 }
@@ -407,13 +409,14 @@ dialog::backdrop {
   background: rgb(15 23 42 / 0.6);
 }
 
-/* Degradê azul institucional luminoso para portais de entrada e banner do Simulado */
+/* Superfícies unificadas com DESIGN.md para Gate e banner do Simulado */
 #session-gate {
-  background: linear-gradient(135deg, #1e3a8a 0%, #1d4ed8 55%, #172554 100%);
+  background: linear-gradient(180deg, var(--surface-tinted-highlight) 0%, var(--surface-page-canvas) 45%);
+  color: var(--color-text-primary);
 }
 
 #view-quiz .quiz-hero-banner {
-  background: linear-gradient(120deg, #1e3a8a 0%, #1d4ed8 58%, #1e40af 100%);
+  background: var(--color-iris-bolt);
 }
 
 /* Barra e campo de busca rápida nas trilhas de Aulas (Mobile-first, sem overflow em 375px) */
@@ -1197,6 +1200,7 @@ dialog::backdrop {
 }
 
 .lesson-segment {
+  position: relative;
   flex: 1 1 0;
   height: 7px;
   min-block-size: 7px;
@@ -1207,6 +1211,12 @@ dialog::backdrop {
   background: var(--color-mist-border);
   cursor: pointer;
   transition: background-color 0.2s ease, transform 0.15s ease;
+}
+
+.lesson-segment::after {
+  content: '';
+  position: absolute;
+  inset: -10px -2px;
 }
 
 .lesson-segment:hover:not(:disabled) {
@@ -2082,7 +2092,7 @@ dialog::backdrop {
   flex-direction: column;
   gap: 0.25rem;
   padding: 0.625rem 0.75rem;
-  border-radius: 10px;
+  border-radius: var(--radius-card);
   background: var(--surface-card-subtle);
   border: 1px solid var(--color-mist-border-subtle);
 }
@@ -2097,7 +2107,8 @@ dialog::backdrop {
 }
 
 .lesson-drawer-code {
-  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
   font-size: 0.875rem;
   font-weight: 700;
   color: var(--color-text-primary);
@@ -2134,11 +2145,8 @@ dialog::backdrop {
   }
 
   .lesson-footerbar {
-    position: sticky;
-    bottom: 64px;
-    z-index: 15;
-    padding: 0.625rem 0.875rem;
-    box-shadow: 0 -4px 14px rgba(40, 46, 62, 0.08);
+    position: static;
+    padding: 0.75rem 0.875rem;
   }
 
   .lesson-drawer,
@@ -2149,6 +2157,162 @@ dialog::backdrop {
     height: 82dvh;
     margin: auto 0 0 0;
   }
+}
+
+@media (max-width: 767px) {
+  #session-gate input:not([type="hidden"]),
+  #app-shell input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+  #app-shell select,
+  #app-shell textarea {
+    font-size: 16px;
+  }
+
+  #btn-toggle-timer,
+  #btn-mode-simulado,
+  #btn-mode-estudo,
+  #quiz-edition-select,
+  #btn-enter-student,
+  #btn-hub-continue-class,
+  #btn-hub-start-quiz,
+  #btn-quiz-toggle-mode {
+    min-height: 44px;
+  }
+
+  #mobile-bottom-nav {
+    padding-bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@media (max-width: 639px) {
+  #main-content {
+    padding-top: 0.75rem;
+  }
+
+  .lesson-topbar-left {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    row-gap: 0.5rem;
+  }
+
+  .lesson-progress-segments {
+    flex: 1 1 180px;
+  }
+
+  #view-quiz > :not([hidden]) ~ :not([hidden]) {
+    margin-top: 0.75rem;
+  }
+
+  #view-quiz .quiz-hero-banner {
+    padding: 0.75rem 1rem;
+  }
+
+  #view-quiz .quiz-hero-banner > div > div:first-child,
+  #quiz-edition-desc {
+    display: none;
+  }
+
+  #quiz-edition-title {
+    font-size: 1.125rem;
+    line-height: 1.3;
+  }
+
+  #quiz-nav-panel {
+    padding: 0.625rem 0.75rem;
+  }
+
+  #quiz-nav-grid {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 0.25rem;
+  }
+
+  #quiz-nav-grid button {
+    flex: 0 0 auto;
+    min-width: 40px;
+    min-height: 40px;
+  }
+}
+
+/* ==========================================================================
+   MOTION TÁTIL, TABULAR-NUMS & GEOMETRIA CONCÊNTRICA
+   ========================================================================== */
+
+#quiz-timer,
+#metric-score,
+#header-xp-badge,
+#hub-metric-xp,
+#hub-metric-percent,
+#metric-percent,
+.lesson-step-counter,
+#quiz-progress-text,
+#quiz-focused-counter,
+[id^="fin-"],
+[id^="parab-"],
+[id^="trig-"],
+[id^="stat-res-"],
+[id^="sturges-res-"],
+[id^="seq-res-"],
+[id^="comb-"] {
+  font-variant-numeric: tabular-nums;
+}
+
+.quiz-opt-btn,
+.lesson-mc-option {
+  transition: background-color 0.18s var(--ease-tactile), border-color 0.18s var(--ease-tactile), color 0.18s var(--ease-tactile), transform 0.16s var(--ease-tactile);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.quiz-opt-btn:active:not(:disabled),
+.lesson-mc-option:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.lesson-drawer[open] {
+  animation: tactile-drawer-in 0.22s var(--ease-tactile);
+}
+
+.is-state-reveal {
+  animation: tactile-state-in 0.22s var(--ease-tactile);
+}
+
+.is-xp-tick {
+  animation: tactile-xp-tick 0.24s var(--ease-tactile);
+}
+
+@keyframes tactile-state-in {
+  from {
+    opacity: 0.65;
+    transform: scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes tactile-xp-tick {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.06); }
+  100% { transform: scale(1); }
+}
+
+@keyframes tactile-drawer-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Raios concêntricos: cards internos de feature cards (24px - 16px = 8px) */
+.card-feature-quizlet .card-quizlet,
+.lesson-stage-section .rounded-xl,
+.lesson-stage-section .rounded-2xl {
+  border-radius: var(--radius-card);
 }
 
 

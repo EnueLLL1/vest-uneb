@@ -338,7 +338,7 @@ export function renderQuizQuestions() {
 
     let optionsHtml = '';
     q.options.forEach((opt, oIdx) => {
-      let btnClass = 'w-full text-left p-3 rounded-lg border text-xs sm:text-sm transition-all flex items-start gap-2.5 ';
+      let btnClass = 'quiz-opt-btn w-full text-left p-3 rounded-lg border text-xs sm:text-sm flex items-start gap-2.5 ';
       const showAnswerFeedback = isSubmitted || isStudyMode;
 
       if (isTeacher) {

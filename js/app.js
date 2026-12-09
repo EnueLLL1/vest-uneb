@@ -104,6 +104,30 @@ function debounceResize() {
   }, 120);
 }
 
+let lastRenderedXp = null;
+
+function animateXpValue(el, from, to, suffix = '') {
+  if (!el) return;
+  const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+  if (from === null || from === to || to < from || isTeacherModeActive() || reduced || typeof requestAnimationFrame !== 'function') {
+    el.textContent = `${to}${suffix}`;
+    return;
+  }
+  el.classList.remove('is-xp-tick');
+  void el.offsetWidth;
+  el.classList.add('is-xp-tick');
+  const start = performance.now();
+  const duration = 300;
+  function tick(now) {
+    const t = Math.min(1, (now - start) / duration);
+    const eased = 1 - Math.pow(1 - t, 3);
+    el.textContent = `${Math.round(from + (to - from) * eased)}${suffix}`;
+    if (t < 1) requestAnimationFrame(tick);
+    else el.classList.remove('is-xp-tick');
+  }
+  requestAnimationFrame(tick);
+}
+
 export function updateMetricUI() {
   const state = getState();
   const completedCount = Object.values(state.completedModules).filter(Boolean).length;
@@ -121,10 +145,10 @@ export function updateMetricUI() {
     if ('value' in elBar) elBar.value = percent;
     else elBar.style.width = `${percent}%`;
   }
-  if (elScore) elScore.textContent = state.score;
+  animateXpValue(elScore, lastRenderedXp, state.score);
   if (elDoneCount) elDoneCount.textContent = completedCount;
   const elHeaderXp = document.getElementById('header-xp-badge');
-  if (elHeaderXp) elHeaderXp.textContent = `${state.score} XP`;
+  animateXpValue(elHeaderXp, lastRenderedXp, state.score, ' XP');
 
   // Métricas do Hub do Estudante (Pilar 3: Minha Progressão e Pilar 1: Status)
   const elHubPercent = document.getElementById('hub-metric-percent');
@@ -140,7 +164,8 @@ export function updateMetricUI() {
     else elHubBar.style.width = `${percent}%`;
   }
   if (elHubModules) elHubModules.textContent = completedCount;
-  if (elHubXp) elHubXp.textContent = state.score;
+  animateXpValue(elHubXp, lastRenderedXp, state.score);
+  lastRenderedXp = state.score;
 
   const MODULE_NAMES = {
     'mod-logica': 'Eixo 1: Lógica Matemática',
