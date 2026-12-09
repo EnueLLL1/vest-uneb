@@ -2140,6 +2140,8 @@ dialog::backdrop {
   }
 
   .lesson-stage-body {
+    overflow-y: visible;
+    overscroll-behavior: auto;
     padding: 1rem 0.875rem;
     justify-content: flex-start;
   }
