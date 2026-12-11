@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Cola de Bolso · Aulão UNEB (Docente)</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-2: #273549;
+      --border: #334155;
+      --ink: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #60a5fa;
+      --warm: #fbbf24;
+      --good: #34d399;
+      --good-bg: rgba(16, 185, 129, 0.14);
+      --bad: #f87171;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.45;
+      padding-bottom: 48px;
+    }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(15, 23, 42, 0.96);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 14px;
+    }
+    .top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .timer {
+      font-variant-numeric: tabular-nums;
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--warm);
+      letter-spacing: 0.03em;
+    }
+    .btn-row { display: flex; gap: 6px; align-items: center; }
+    button {
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--ink);
+      border-radius: 10px;
+      padding: 7px 11px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.primary { background: #2563eb; border-color: #3b82f6; }
+    button.active { background: #0f766e; border-color: #14b8a6; }
+    .mode-bar {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .progress-pill {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--good);
+      background: var(--good-bg);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    main {
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+    }
+    .box h2 {
+      margin: 0 0 8px;
+      font-size: 14px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+    }
+    .check-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 5px 0;
+      font-size: 14px;
+    }
+    .check-item input { width: 18px; height: 18px; accent-color: var(--good); }
+    details.q-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+    details.q-card.bonus-dim { opacity: 0.65; }
+    details.q-card.done-card { border-color: rgba(52, 211, 153, 0.5); }
+    summary {
+      list-style: none;
+      padding: 13px 14px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    summary::-webkit-details-marker { display: none; }
+    .q-head-left { display: flex; flex-direction: column; gap: 3px; }
+    .q-title { font-size: 16px; font-weight: 750; }
+    .q-meta { font-size: 12px; color: var(--muted); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--card-2);
+      color: var(--accent);
+    }
+    .badge.bonus { color: var(--warm); }
+    .q-body {
+      padding: 0 14px 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .sec-lbl {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--muted);
+      margin-top: 10px;
+      margin-bottom: 2px;
+    }
+    .speech {
+      background: var(--card-2);
+      border-left: 3px solid var(--accent);
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 14px;
+    }
+    .trap {
+      background: rgba(251, 191, 36, 0.12);
+      border-left: 3px solid var(--warm);
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 14px;
+    }
+    .math-box {
+      font-family: ui-monospace, Menlo, Consolas, monospace;
+      font-size: 13px;
+      background: #0b1220;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      white-space: pre-line;
+    }
+    .ans-box {
+      background: var(--good-bg);
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      color: var(--good);
+      font-weight: 800;
+      font-size: 15px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .done-toggle {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--ink);
+      font-weight: 600;
+    }
+    .done-toggle input { width: 18px; height: 18px; accent-color: var(--good); }
+    .copy-ok { font-size: 12px; color: var(--good); margin-left: 8px; display: none; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="top-row">
+      <div class="timer" id="timer-display">00:00</div>
+      <div class="btn-row">
+        <button type="button" class="primary" id="btn-start">Iniciar</button>
+        <button type="button" id="btn-reset">Zerar</button>
+      </div>
+      <div class="progress-pill" id="done-count">0 / 5 feitas</div>
+    </div>
+    <div class="mode-bar">
+      <div class="btn-row">
+        <button type="button" id="mode-30" class="active">Modo 30 min (5)</button>
+        <button type="button" id="mode-15">Modo 15 min (3+2)</button>
+      </div>
+      <span style="font-size:12px;color:var(--muted)" id="mode-hint">Todas ativas</span>
+    </div>
+  </header>
+
+  <main>
+    <section class="box">
+      <h2>Checklist Pré-Meet (30s)</h2>
+      <label class="check-item"><input type="checkbox"> Abrir <code>aulao-docente.html</code> no navegador do PC</label>
+      <label class="check-item"><input type="checkbox"> No Google Meet: <b>Apresentar agora → Uma guia</b></label>
+      <label class="check-item"><input type="checkbox"> Deixar o chat do Meet visível para ler os chutes (01–05)</label>
+    </section>
+
+    <details class="q-card" open data-q="1" data-essential="true">
+      <summary>
+        <div class="q-head-left">
+          <span class="q-title">1. PA — UNEB 2024 Q3</span>
+          <span class="q-meta"><span class="badge">Essencial</span> <span>Meta: ~2 min</span> <span>Gabarito: 02) -5</span></span>
+        </div>
+        <span>▾</span>
+      </summary>
+      <div class="q-body">
+        <div class="sec-lbl">Fala de entrada</div>
+        <div class="speech">"Vamos aquecer com uma questão real de 2024. Olhem a sequência -2, 3, 8... Ela pede p₁₉ menos p₂₀. Mandem no chat qual alternativa vocês marcariam."</div>
+        <div class="sec-lbl">Enquanto o chat vota (sem entregar)</div>
+        <div class="trap">Quem tenta achar o 19º e o 20º termo perde tempo à toa. Reparem que eles são vizinhos!</div>
+        <div class="sec-lbl">Conta pronta passo a passo</div>
+        <div class="math-box">1) Razão r = 3 - (-2) = 5 (sobe de 5 em 5)
+2) Como p₂₀ = p₁₉ + r:
+   p₁₉ - p₂₀ = -r = -5</div>
+        <div class="ans-box">
+          <span>Gabarito: 02) -5</span>
+          <label class="done-toggle"><input type="checkbox" class="q-done"> Feita</label>
+        </div>
+        <div class="sec-lbl">Transição</div>
+        <div class="speech">"Aperto seta →, mostro o salto -r e já vamos para o assunto que mais caiu em 2025: Função Quadrática."</div>
+      </div>
+    </details>
+
+    <details class="q-card" data-q="2" data-essential="true">
+      <summary>
+        <div class="q-head-left">
+          <span class="q-title">2. Função Quadrática — UNEB 2025 Q8</span>
+          <span class="q-meta"><span class="badge">Essencial</span> <span>Meta: ~4 min</span> <span>Gabarito: 02) 1.600</span></span>
+        </div>
+        <span>▾</span>
+      </summary>
+      <div class="q-body">
+        <div class="sec-lbl">Fala de entrada</div>
+        <div class="speech">"Questão clássica de lucro máximo de 2025: lucro (x - 20) por flor e (100 - x) flores vendidas. Qual o lucro máximo mensal? Votem no chat!"</div>
+        <div class="sec-lbl">Enquanto o chat vota</div>
+        <div class="trap">Não precisa fazer distributiva e jogar em -b/2a. A UNEB já entregou a função fatorada de bandeja!</div>
+        <div class="sec-lbl">Conta pronta passo a passo</div>
+        <div class="math-box">L(x) = (x - 20)(100 - x)
+1) Raízes (onde zera): x₁ = 20 e x₂ = 100
+2) Vértice no meio: x_v = (20 + 100) / 2 = 60
+3) L(60) = (60 - 20)(100 - 60) = 40 × 40 = 1.600</div>
+        <div class="ans-box">
+          <span>Gabarito: 02) 1.600 reais</span>
+          <label class="done-toggle"><input type="checkbox" class="q-done"> Feita</label>
+        </div>
+        <div class="sec-lbl">Transição</div>
+        <div class="speech">"Pegou a ideia do ponto médio das raízes? Agora vamos para Geometria Espacial."</div>
+      </div>
+    </details>
+
+    <details class="q-card" data-q="3" data-essential="false">
+      <summary>
+        <div class="q-head-left">
+          <span class="q-title">3. Geometria Espacial — UNEB 2025 Q2</span>
+          <span class="q-meta"><span class="badge bonus">Bônus se 15 min</span> <span>Meta: ~4 min</span> <span>Gabarito: 01) 64/3 cm</span></span>
+        </div>
+        <span>▾</span>
+      </summary>
+      <div class="q-body">
+        <div class="sec-lbl">Fala de entrada</div>
+        <div class="speech">"Cubo com área total 3,375 cm². Uma pirâmide usa uma face desse cubo como base e tem volume 4 cm³. Qual a altura?"</div>
+        <div class="sec-lbl">Enquanto o chat vota</div>
+        <div class="trap">Muita gente trava tentando tirar raiz quadrada de 0,5625 para achar a aresta. Não precisa da aresta!</div>
+        <div class="sec-lbl">Conta pronta passo a passo</div>
+        <div class="math-box">1) Cubo tem 6 faces: A_face = 3,375 / 6 = 0,5625
+   Em fração: 0,5625 = 9/16 cm²
+2) Volume da pirâmide: V = (1/3) · A_base · h = 4
+   (1/3) · (9/16) · h = 4  →  (3/16) · h = 4
+   h = (4 × 16) / 3 = 64/3 cm</div>
+        <div class="ans-box">
+          <span>Gabarito: 01) 64/3 cm</span>
+          <label class="done-toggle"><input type="checkbox" class="q-done"> Feita</label>
+        </div>
+        <div class="sec-lbl">Transição</div>
+        <div class="speech">"Viu como transformar decimal em fração e pular a aresta limpa a conta? Próxima: Juros Compostos."</div>
+      </div>
+    </details>
+
+    <details class="q-card" data-q="4" data-essential="false">
+      <summary>
+        <div class="q-head-left">
+          <span class="q-title">4. Juros + Log — UNEB 2025 Q4</span>
+          <span class="q-meta"><span class="badge bonus">Bônus se 15 min</span> <span>Meta: ~4 min</span> <span>Gabarito: 01) 24 anos</span></span>
+        </div>
+        <span>▾</span>
+      </summary>
+      <div class="q-body">
+        <div class="sec-lbl">Fala de entrada</div>
+        <div class="speech">"José aplicou 80 mil a 6% ao ano para chegar em 320 mil. A prova deu log(1,06) ≈ 0,025 e log(2) ≈ 0,3. Quantos anos?"</div>
+        <div class="sec-lbl">Enquanto o chat vota</div>
+        <div class="trap">Não aplique log antes de dividir 320 mil por 80 mil!</div>
+        <div class="sec-lbl">Conta pronta passo a passo</div>
+        <div class="math-box">1) 320.000 = 80.000 · (1,06)^t  →  4 = (1,06)^t
+2) 2² = (1,06)^t  →  log(2²) = t · log(1,06)
+3) 2 · 0,3 = 0,025 · t  →  0,6 = 0,025 · t
+4) t = 0,6 / 0,025 = 600 / 25 = 24 anos</div>
+        <div class="ans-box">
+          <span>Gabarito: 01) 24 anos</span>
+          <label class="done-toggle"><input type="checkbox" class="q-done"> Feita</label>
+        </div>
+        <div class="sec-lbl">Transição</div>
+        <div class="speech">"Agora a última — e atenção máxima porque essa tem uma pegadinha famosa na alternativa 05."</div>
+      </div>
+    </details>
+
+    <details class="q-card" data-q="5" data-essential="true">
+      <summary>
+        <div class="q-head-left">
+          <span class="q-title">5. Combinatória — UNEB 2025 Q1</span>
+          <span class="q-meta"><span class="badge">Essencial</span> <span>Meta: ~5 min</span> <span>Gabarito: 02) 2.977</span></span>
+        </div>
+        <span>▾</span>
+      </summary>
+      <div class="q-body">
+        <div class="sec-lbl">Fala de entrada</div>
+        <div class="speech">"MARCELO colocou todos os anagramas do próprio nome em ordem alfabética. Qual posição MARCELO ocupa? Votem!"</div>
+        <div class="sec-lbl">Enquanto o chat vota</div>
+        <div class="trap">Olhem com calma para as opções 02) 2.977 e 05) 2.976. Uma delas é a armadilha clássica!</div>
+        <div class="sec-lbl">Conta pronta passo a passo</div>
+        <div class="math-box">Ordem alfabética: A, C, E, L, M, O, R (7 letras)
+1) Começando por A, C, E, L: 4 × 6! = 4 × 720 = 2.880
+2) Começando por MAC, MAE, MAL: 3 × 4! = 3 × 24 = 72
+3) Começando por MAO: 1 × 4! = 24
+Total ANTES de MAR = 2.880 + 72 + 24 = 2.976
+4) MARCELO é o próximo (C,E,L,O já em ordem): 2.976 + 1 = 2.977</div>
+        <div class="ans-box">
+          <span>Gabarito: 02) 2.977</span>
+          <label class="done-toggle"><input type="checkbox" class="q-done"> Feita</label>
+        </div>
+      </div>
+    </details>
+
+    <section class="box">
+      <h2>Encerramento (20s) + Link do Portal</h2>
+      <div class="speech" style="margin-bottom:10px">"Pessoal, esses foram os 5 atalhos mais recorrentes. Estou mandando agora no chat o link do nosso portal gratuito com as 45 questões oficiais de 2023 a 2025 e os simuladores para vocês treinarem até o dia da prova!"</div>
+      <div class="btn-row">
+        <button type="button" class="primary" id="btn-copy-link">Copiar link do portal</button>
+        <span class="copy-ok" id="copy-ok">Link copiado!</span>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      let seconds = 0, interval = null;
+      const timerEl = document.getElementById('timer-display');
+      const btnStart = document.getElementById('btn-start');
+      const btnReset = document.getElementById('btn-reset');
+      const fmt = s => String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+
+      btnStart.addEventListener('click', () => {
+        if (interval) {
+          clearInterval(interval);
+          interval = null;
+          btnStart.textContent = 'Retomar';
+        } else {
+          interval = setInterval(() => { seconds++; timerEl.textContent = fmt(seconds); }, 1000);
+          btnStart.textContent = 'Pausar';
+        }
+      });
+
+      btnReset.addEventListener('click', () => {
+        if (interval) { clearInterval(interval); interval = null; }
+        seconds = 0;
+        timerEl.textContent = '00:00';
+        btnStart.textContent = 'Iniciar';
+      });
+
+      const cards = Array.from(document.querySelectorAll('details.q-card'));
+      const doneCountEl = document.getElementById('done-count');
+      const updateDone = () => {
+        let count = 0;
+        cards.forEach(c => {
+          const chk = c.querySelector('.q-done');
+          c.classList.toggle('done-card', chk.checked);
+          if (chk.checked) count++;
+        });
+        doneCountEl.textContent = count + ' / 5 feitas';
+      };
+      cards.forEach(c => c.querySelector('.q-done').addEventListener('change', updateDone));
+
+      const m30 = document.getElementById('mode-30');
+      const m15 = document.getElementById('mode-15');
+      const hint = document.getElementById('mode-hint');
+      const setMode = (shortMode) => {
+        m30.classList.toggle('active', !shortMode);
+        m15.classList.toggle('active', shortMode);
+        hint.textContent = shortMode ? 'Foco nas 3 essenciais (Q1, Q2, Q5)' : 'Todas ativas';
+        cards.forEach(c => {
+          const ess = c.dataset.essential === 'true';
+          c.classList.toggle('bonus-dim', shortMode && !ess);
+        });
+      };
+      m30.addEventListener('click', () => setMode(false));
+      m15.addEventListener('click', () => setMode(true));
+
+      document.getElementById('btn-copy-link').addEventListener('click', async () => {
+        const url = 'https://vest-uneb.vercel.app';
+        try {
+          await navigator.clipboard.writeText(url);
+        } catch (_) {
+          prompt('Copie o link do portal:', url);
+        }
+        const ok = document.getElementById('copy-ok');
+        ok.style.display = 'inline';
+        setTimeout(() => { ok.style.display = 'none'; }, 2500);
+      });
+    })();
+  </script>
+</body>
+</html>
